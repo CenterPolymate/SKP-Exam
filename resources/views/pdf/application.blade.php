@@ -302,24 +302,23 @@
                         <th style="width:24%;">วิชาที่ศึกษา/วุฒิที่ได้รับ<br>Course Taken/Completed</th>
                         <th style="width:8%;">เกรด<br>GPA</th>
                     </tr>
-                    {{-- แสดงครบทุกระดับการศึกษา ระดับที่ไม่ได้กรอกเป็นแถวว่าง --}}
+                    {{-- แสดงครบทุกระดับการศึกษา ช่องที่ไม่มีข้อมูลเป็น "-" ข้อมูลชิดซ้ายทุกช่อง (หัวตารางอยู่กลาง) --}}
+                    @php $dash = fn ($value) => filled($value) ? $value : '-'; @endphp
                     @foreach ($degreeLevelLabels as $levelKey => $levelLabel)
-                        @php $levelRows = $applicant->education->where('degree_level', $levelKey); @endphp
-                        @forelse ($levelRows as $edu)
+                        @php
+                            $levelRows = $applicant->education->where('degree_level', $levelKey)->values();
+                        @endphp
+                        @for ($e = 0; $e < max(1, $levelRows->count()); $e++)
+                            @php $edu = $levelRows->get($e); @endphp
                             <tr>
                                 <td class="left">{{ $levelLabel }}</td>
-                                <td class="left">{{ $edu->institution_name }}</td>
-                                <td>{{ $edu->province_country }}</td>
-                                <td>@if ($edu->start_year || $edu->end_year){{ $edu->start_year }} - {{ $edu->end_year }}@endif</td>
-                                <td class="left">{{ $edu->major }}</td>
-                                <td>{{ $edu->gpa }}</td>
+                                <td class="left">{{ $dash($edu?->institution_name) }}</td>
+                                <td class="left">{{ $dash($edu?->province_country) }}</td>
+                                <td class="left">{{ $edu && ($edu->start_year || $edu->end_year) ? $dash($edu->start_year).' - '.$dash($edu->end_year) : '-' }}</td>
+                                <td class="left">{{ $dash($edu?->major) }}</td>
+                                <td class="left">{{ $dash($edu?->gpa) }}</td>
                             </tr>
-                        @empty
-                            <tr>
-                                <td class="left">{{ $levelLabel }}</td>
-                                <td class="left">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td class="left">&nbsp;</td><td>&nbsp;</td>
-                            </tr>
-                        @endforelse
+                        @endfor
                     @endforeach
                 </table>
     </div>
@@ -364,18 +363,15 @@
                         <th style="width:28%;">สาเหตุที่ออก<br>Reasons of resignation</th>
                     </tr>
                     {{-- ฟอร์มรับได้ 4 รายการ: แสดงครบ 4 แถวเสมอ ช่องที่ไม่มีข้อมูลเป็น "-" --}}
-                    @php
-                        $dash = fn ($value) => filled($value) ? $value : '-';
-                        $workRows = $applicant->workHistories->values();
-                    @endphp
+                    @php $workRows = $applicant->workHistories->values(); @endphp
                     @for ($w = 0; $w < max(4, $workRows->count()); $w++)
                         @php $work = $workRows->get($w); @endphp
                         <tr>
                             <td class="left">{{ $dash($work?->company_name) }}</td>
-                            <td>{{ $work && ($work->start_year || $work->end_year) ? $dash($work->start_year).' - '.$dash($work->end_year) : '-' }}</td>
+                            <td class="left">{{ $work && ($work->start_year || $work->end_year) ? $dash($work->start_year).' - '.$dash($work->end_year) : '-' }}</td>
                             <td class="left">{{ $dash($work?->position) }}</td>
                             <td class="left">{{ $work && (filled($work->supervisor_name) || filled($work->supervisor_phone)) ? $dash($work->supervisor_name).' / '.$dash($work->supervisor_phone) : '-' }}</td>
-                            <td>{{ $work && $work->last_salary ? number_format($work->last_salary, 0) : '-' }}</td>
+                            <td class="left">{{ $work && $work->last_salary ? number_format($work->last_salary, 0) : '-' }}</td>
                             <td class="left">{{ $dash($work?->resignation_reason) }}</td>
                         </tr>
                     @endfor

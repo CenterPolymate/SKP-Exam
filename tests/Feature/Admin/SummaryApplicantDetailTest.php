@@ -318,7 +318,7 @@ test('pdf employment history always shows four rows with dashes for missing data
     $rowsOf = function ($applicant) use ($relations): array {
         $html = view('pdf.application', ['applicant' => $applicant->load($relations)])->render();
         preg_match('/Employment History.*?<\/table>/s', $html, $section);
-        preg_match_all('/<tr>\s*<td class="left">(.*?)<\/td>\s*<td>(.*?)<\/td>\s*<td class="left">(.*?)<\/td>\s*<td class="left">(.*?)<\/td>\s*<td>(.*?)<\/td>\s*<td class="left">(.*?)<\/td>/s', $section[0], $m, PREG_SET_ORDER);
+        preg_match_all('/<tr>'.str_repeat('\s*<td class="left">(.*?)<\/td>', 6).'/s', $section[0], $m, PREG_SET_ORDER);
 
         return array_map(fn ($row) => array_map('trim', array_slice($row, 1)), $m);
     };
@@ -355,6 +355,28 @@ test('pdf references always show two rows and the extra-info fields show a dash 
         ->and($valueOf('Can you provide a guarantor', $blank))->toBe('-')
         ->and($valueOf('Shift work is required only for certain positions, such as production line supervisors', $blank))->toBe('-')
         ->and($valueOf('ท่านพร้อมที่จะปฏิบัติงานกับบริษัทฯ ได้ในวันที่', $blank))->toBe('-');
+});
+
+test('pdf education and employment tables are left aligned and show dashes for empty education cells', function () {
+    $relations = ['position', 'education', 'languages', 'workHistories', 'references', 'documents'];
+    $applicant = makeFullApplicant();
+    $applicant->education()->delete();
+    $applicant->education()->create(['degree_level' => 'bachelor', 'institution_name' => 'มหาวิทยาลัยทดสอบ']);
+    $html = view('pdf.application', ['applicant' => $applicant->fresh()->load($relations)])->render();
+
+    foreach (['Educational Background', 'Employment History'] as $title) {
+        preg_match('/'.$title.'.*?<\/table>/s', $html, $section);
+        preg_match_all('/<td([^>]*)>(.*?)<\/td>/s', $section[0], $cells, PREG_SET_ORDER);
+
+        expect($cells)->not->toBeEmpty();
+        foreach ($cells as $cell) {
+            expect($cell[1])->toContain('class="left"')
+                ->and(trim($cell[2]))->not->toBe('');
+        }
+    }
+
+    preg_match('/ปริญญาตรี<\/td>(.*?)<\/tr>/s', $html, $row);
+    expect($row[1])->toContain('มหาวิทยาลัยทดสอบ')->and(substr_count($row[1], '>-</td>'))->toBe(4);
 });
 
 test('pdf lists every education level and leaves unfilled levels blank', function () {
