@@ -6,6 +6,7 @@
         ['label' => 'จัดการบัญชีผู้สมัคร', 'route' => 'admin.applicant-accounts.index', 'available' => true],
         ['label' => 'ตรวจข้อสอบ', 'route' => 'admin.exam-review.index', 'match' => 'admin.exam-review.*', 'available' => true],
         ['label' => 'สรุปผล', 'route' => 'admin.summary.index', 'available' => true],
+        ['label' => 'สำรองข้อมูล', 'route' => 'admin.backups.index', 'available' => true],
     ];
 @endphp
 

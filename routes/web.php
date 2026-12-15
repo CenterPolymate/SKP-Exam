@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BackupDownloadController;
 use App\Http\Controllers\ExamAttemptController;
 use App\Http\Controllers\PolicyConsentController;
 use App\Http\Controllers\SecureFileController;
@@ -33,6 +34,15 @@ Volt::route('admin/summary/applicants/{applicant}', 'pages.admin.summary-applica
 Volt::route('admin/positions', 'pages.admin.positions')
     ->middleware(['auth', 'verified', 'admin'])
     ->name('admin.positions.index');
+
+Volt::route('admin/backups', 'pages.admin.backups')
+    ->middleware(['auth', 'verified', 'admin'])
+    ->name('admin.backups.index');
+
+// ดาวน์โหลดไฟล์สำรอง: ต้องยืนยันรหัสผ่านซ้ำ (password.confirm) เพราะไฟล์มีข้อมูลส่วนบุคคลทั้งระบบ
+Route::get('admin/backups/{set}/{file}', BackupDownloadController::class)
+    ->middleware(['auth', 'verified', 'admin', 'password.confirm'])
+    ->name('admin.backups.download');
 
 Volt::route('admin/applicant-accounts', 'pages.admin.applicant-accounts')
     ->middleware(['auth', 'verified', 'admin'])
