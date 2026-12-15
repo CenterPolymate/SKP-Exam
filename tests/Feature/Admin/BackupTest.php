@@ -149,12 +149,15 @@ test('the manual backup button creates a manual set and logs who pressed it', fu
         ->and(BackupAuditLog::where('action', 'run_manual')->where('user_id', $admin->id)->exists())->toBeTrue();
 });
 
-test('downloads need an admin who confirmed their password, reject bad names, and are logged', function () {
+test('downloads need an admin who confirmed their password, reject bad input, and are logged', function () {
     $this->backupRoot = backupSandbox();
     $set = app(BackupManager::class)->run();
     $file = $set['files'][0]['name'];
-    $url = route('admin.backups.download', ['set' => $set['name'], 'file' => $file]);
+    $url = route('admin.backups.download', ['set' => $set['name'], 'kind' => 'database']);
     $admin = User::factory()->create(['role' => 'admin']);
+
+    // URL ต้องไม่ลงท้ายด้วยนามสกุลไฟล์ (nginx จะตอบ 404 เองถ้าเป็นนามสกุลไฟล์)
+    expect($url)->not->toMatch('/\.(gz|sql|tar|zip)$/');
 
     // ยังไม่ล็อกอิน
     $this->get($url)->assertRedirect(route('login'));
@@ -166,16 +169,20 @@ test('downloads need an admin who confirmed their password, reject bad names, an
     $this->actingAs($admin)->get($url)->assertRedirect(route('password.confirm'));
     expect(BackupAuditLog::count())->toBe(0);
 
-    // ยืนยันรหัสผ่านแล้ว
-    $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])
-        ->get($url)->assertOk()->assertDownload($file);
-    expect(BackupAuditLog::where('action', 'download')->where('file_name', $file)->where('user_id', $admin->id)->exists())->toBeTrue();
-
-    // ชื่อที่ไม่ถูกต้อง/พยายามออกนอกโฟลเดอร์/ไม่มีไฟล์
+    // ยืนยันรหัสผ่านแล้ว: ได้ไฟล์ฐานข้อมูลและไฟล์แนบ พร้อมชื่อไฟล์ที่ถูกต้อง
     $session = ['auth.password_confirmed_at' => time()];
-    $this->actingAs($admin)->withSession($session)->get('/admin/backups/'.$set['name'].'/..%2F..%2F.env')->assertNotFound();
-    $this->actingAs($admin)->withSession($session)->get('/admin/backups/'.$set['name'].'/db_20200101_000000.sql.gz')->assertNotFound();
-    $this->actingAs($admin)->withSession($session)->get('/admin/backups/'.'..'.'/'.$file)->assertNotFound();
+    $this->actingAs($admin)->withSession($session)->get($url)->assertOk()->assertDownload($file);
+    $filesName = $set['files'][1]['name'];
+    $this->actingAs($admin)->withSession($session)
+        ->get(route('admin.backups.download', ['set' => $set['name'], 'kind' => 'files']))->assertOk()->assertDownload($filesName);
+    expect(BackupAuditLog::where('action', 'download')->where('file_name', $file)->where('user_id', $admin->id)->exists())->toBeTrue()
+        ->and(BackupAuditLog::where('action', 'download')->where('file_name', $filesName)->exists())->toBeTrue();
+
+    // ประเภทที่ไม่รู้จัก / ชื่อชุดผิดรูปแบบ / ชุดที่ไม่มีอยู่
+    $this->actingAs($admin)->withSession($session)->get('/admin/backups/'.$set['name'].'/download/.env')->assertNotFound();
+    $this->actingAs($admin)->withSession($session)->get('/admin/backups/'.$set['name'].'/download/other')->assertNotFound();
+    $this->actingAs($admin)->withSession($session)->get('/admin/backups/..%2F..%2Fetc/download/database')->assertNotFound();
+    $this->actingAs($admin)->withSession($session)->get('/admin/backups/20200101_000000/download/database')->assertNotFound();
 });
 
 test('the backup page is admin only and shows the cron status', function () {

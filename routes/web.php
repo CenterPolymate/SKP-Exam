@@ -40,7 +40,10 @@ Volt::route('admin/backups', 'pages.admin.backups')
     ->name('admin.backups.index');
 
 // ดาวน์โหลดไฟล์สำรอง: ต้องยืนยันรหัสผ่านซ้ำ (password.confirm) เพราะไฟล์มีข้อมูลส่วนบุคคลทั้งระบบ
-Route::get('admin/backups/{set}/{file}', BackupDownloadController::class)
+// URL ห้ามลงท้ายด้วยนามสกุลไฟล์ (.gz ฯลฯ): nginx ของเซิร์ฟเวอร์จะมองเป็นไฟล์ธรรมดาแล้วตอบ 404 โดยไม่ส่งต่อให้ Laravel
+// จึงเลือกไฟล์ด้วย {kind} = database | files แล้วให้ controller หาไฟล์จริงของชุดนั้นเอง
+Route::get('admin/backups/{set}/download/{kind}', BackupDownloadController::class)
+    ->where('kind', 'database|files')
     ->middleware(['auth', 'verified', 'admin', 'password.confirm'])
     ->name('admin.backups.download');
 

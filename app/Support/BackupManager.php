@@ -127,16 +127,21 @@ class BackupManager
         return $this->sets()[0]['name'] ?? null;
     }
 
-    /** พาธไฟล์สำรองที่ตรวจชื่อแล้ว (กัน path traversal) หรือ null ถ้าไม่ถูกต้อง/ไม่มีไฟล์ */
-    public function filePath(string $set, string $file): ?string
+    /**
+     * ไฟล์สำรองของชุดตามประเภท (database | files) หรือ null ถ้าไม่ถูกต้อง/ไม่มีไฟล์
+     * ชื่อไฟล์มาจากการสแกนโฟลเดอร์ของชุดและตรวจรูปแบบแล้ว ไม่รับชื่อไฟล์จากผู้ใช้ (กัน path traversal)
+     *
+     * @return array{path: string, name: string}|null
+     */
+    public function fileOfKind(string $set, string $kind): ?array
     {
-        if (! preg_match(self::SET_PATTERN, $set) || ! preg_match(self::FILE_PATTERN, $file)) {
-            return null;
+        foreach ($this->find($set)['files'] ?? [] as $file) {
+            if ($file['kind'] === $kind) {
+                return ['path' => $this->root().'/'.$set.'/'.$file['name'], 'name' => $file['name']];
+            }
         }
 
-        $path = $this->root().'/'.$set.'/'.$file;
-
-        return is_file($path) ? $path : null;
+        return null;
     }
 
     /** ลบทั้งชุด — ไม่อนุญาตให้ลบชุดล่าสุด */

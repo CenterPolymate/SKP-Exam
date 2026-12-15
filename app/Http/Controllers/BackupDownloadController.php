@@ -13,20 +13,20 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class BackupDownloadController extends Controller
 {
-    public function __invoke(Request $request, BackupManager $backups, string $set, string $file): BinaryFileResponse
+    public function __invoke(Request $request, BackupManager $backups, string $set, string $kind): BinaryFileResponse
     {
-        $path = $backups->filePath($set, $file);
+        $file = $backups->fileOfKind($set, $kind);
 
-        abort_if($path === null, 404);
+        abort_if($file === null, 404);
 
         BackupAuditLog::create([
             'user_id' => $request->user()->id,
             'action' => 'download',
             'set_name' => $set,
-            'file_name' => $file,
+            'file_name' => $file['name'],
             'ip_address' => $request->ip(),
         ]);
 
-        return response()->download($path, $file);
+        return response()->download($file['path'], $file['name']);
     }
 }

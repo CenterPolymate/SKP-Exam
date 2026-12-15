@@ -198,7 +198,7 @@ new #[Layout('layouts.admin')] class extends Component
                                         &middot; {{ number_format($file['size'] / 1048576, 2) }} MB
                                     </p>
                                 </div>
-                                <a href="{{ route('admin.backups.download', ['set' => $set['name'], 'file' => $file['name']]) }}"
+                                <a href="{{ route('admin.backups.download', ['set' => $set['name'], 'kind' => $file['kind']]) }}"
                                    class="whitespace-nowrap rounded-lg border border-stone-300 px-4 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-50">ดาวน์โหลด</a>
                             </div>
                         @endforeach
