@@ -12,6 +12,9 @@ test('confirm password screen can be rendered', function () {
 
     $response
         ->assertSeeVolt('pages.auth.confirm-password')
+        ->assertSee('กรุณายืนยันรหัสผ่านของท่านก่อนดำเนินการต่อ')
+        ->assertSee('ยืนยัน')
+        ->assertDontSee('This is a secure area')
         ->assertStatus(200);
 });
 
@@ -30,6 +33,19 @@ test('password can be confirmed', function () {
         ->assertHasNoErrors();
 });
 
+test('after confirming, the redirect is a full browser redirect so a download target is not rendered as page text', function () {
+    $user = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($user)->withSession(['url.intended' => url('/admin/backups/20261215_020000/download/database')]);
+
+    $component = Volt::test('pages.auth.confirm-password')
+        ->set('password', 'password')
+        ->call('confirmPassword');
+
+    $component->assertRedirect(url('/admin/backups/20261215_020000/download/database'));
+    expect($component->effects['redirectUsingNavigate'] ?? false)->toBeFalse();
+});
+
 test('password is not confirmed with invalid password', function () {
     $user = User::factory()->create();
 
@@ -42,5 +58,6 @@ test('password is not confirmed with invalid password', function () {
 
     $component
         ->assertNoRedirect()
-        ->assertHasErrors('password');
+        ->assertHasErrors('password')
+        ->assertSee('รหัสผ่านไม่ถูกต้อง');
 });
