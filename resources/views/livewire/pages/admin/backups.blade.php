@@ -34,7 +34,8 @@ new #[Layout('layouts.admin')] class extends Component
     public function scheduler(): array
     {
         $timestamp = Cache::get('scheduler:last_heartbeat');
-        $last = $timestamp ? Carbon::createFromTimestamp($timestamp) : null;
+        // Carbon 3: createFromTimestamp() ให้เวลาแบบ UTC ถ้าไม่ระบุเขตเวลา (จะช้ากว่าเวลาไทย 7 ชั่วโมง)
+        $last = $timestamp ? Carbon::createFromTimestamp($timestamp, config('app.timezone')) : null;
 
         return [
             'last' => $last,

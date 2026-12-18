@@ -4,6 +4,7 @@ use App\Models\BackupAuditLog;
 use App\Models\User;
 use App\Support\BackupManager;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
 use Livewire\Volt\Volt;
 
@@ -194,9 +195,11 @@ test('the backup page is admin only and shows the cron status', function () {
     $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('admin.backups.index'))
         ->assertOk()->assertSee('cron ไม่ทำงาน')->assertSee('ยังไม่มีชุดสำรอง');
 
+    // เวลาตรวจล่าสุดต้องแสดงเป็นเวลาไทย (ไม่ใช่ UTC): ตรึงเวลาเป็น 08:46 น. เวลาไทย แล้วหน้าต้องเขียน 08:46 ไม่ใช่ 01:46
+    $this->travelTo(Carbon::create(2026, 12, 18, 8, 46, 30, 'Asia/Bangkok'));
     Cache::forever('scheduler:last_heartbeat', now()->timestamp);
     $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('admin.backups.index'))
-        ->assertOk()->assertSee('cron ทำงานปกติ');
+        ->assertOk()->assertSee('cron ทำงานปกติ')->assertSee('18/12/2569 08:46:30')->assertDontSee('01:46:30');
 });
 
 test('the nightly backup and the cron heartbeat are scheduled', function () {
@@ -206,7 +209,7 @@ test('the nightly backup and the cron heartbeat are scheduled', function () {
     $heartbeat = $events->first(fn ($e) => $e->description === 'scheduler-heartbeat');
 
     expect($backup)->not->toBeNull()
-        ->and($backup->expression)->toBe('0 2 * * *')
+        ->and($backup->expression)->toBe('0 9 * * *')
         ->and($backup->timezone)->toBe('Asia/Bangkok')
         ->and($heartbeat)->not->toBeNull();
 });

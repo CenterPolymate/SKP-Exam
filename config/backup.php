@@ -25,7 +25,7 @@ return [
     | เวลาสำรองอัตโนมัติ (เวลาไทย) — ต้องมี cron เรียก "php artisan schedule:run" ทุกนาที
     |--------------------------------------------------------------------------
     */
-    'schedule_time' => env('BACKUP_SCHEDULE_TIME', '02:00'),
+    'schedule_time' => env('BACKUP_SCHEDULE_TIME', '09:00'),
     'schedule_timezone' => 'Asia/Bangkok',
 
     /*

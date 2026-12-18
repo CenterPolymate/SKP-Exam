@@ -299,7 +299,7 @@ migration ที่เพิ่มคอลัมน์ใหม่ (nullable) �
 | `db_<ชุด>.sql.gz` (SQLite = `.sqlite.gz`) | ฐานข้อมูลทั้งหมด |
 | `files_<ชุด>.tar.gz` | `storage/app/private` (เอกสารผู้สมัคร, คำตอบสอบ) และ `storage/app/public` (รูปข้อสอบ) ไม่รวมไฟล์อัปโหลดชั่วคราวและชุดสำรองเอง |
 
-- **อัตโนมัติ:** ทุกวัน 02:00 น. (เวลาไทย) เก็บ 7 วัน | **สำรองเอง** (ปุ่มในหน้าแอดมิน) เก็บ 3 ชุดล่าสุด | **ชุดล่าสุดลบไม่ได้เสมอ** (ปรับค่าได้ที่ `config/backup.php` หรือ `.env`: `BACKUP_KEEP_AUTO_DAYS`, `BACKUP_KEEP_MANUAL_SETS`, `BACKUP_SCHEDULE_TIME`)
+- **อัตโนมัติ:** ทุกวัน 09:00 น. (เวลาไทย) เก็บ 7 วัน | **สำรองเอง** (ปุ่มในหน้าแอดมิน) เก็บ 3 ชุดล่าสุด | **ชุดล่าสุดลบไม่ได้เสมอ** (ปรับค่าได้ที่ `config/backup.php` หรือ `.env`: `BACKUP_KEEP_AUTO_DAYS`, `BACKUP_KEEP_MANUAL_SETS`, `BACKUP_SCHEDULE_TIME`)
 - ดาวน์โหลดต้องยืนยันรหัสผ่านซ้ำ และทุกครั้งถูกบันทึกในตาราง `backup_audit_logs` (แสดงท้ายหน้า)
 - สั่งจากคำสั่งได้: `php artisan backup:run` (อัตโนมัติ), `php artisan backup:run --manual`, `php artisan backup:prune`
 

@@ -91,7 +91,7 @@ class BackupManager
                     'name' => $file,
                     'kind' => str_starts_with($file, 'db_') ? 'database' : 'files',
                     'size' => (int) filesize($path),
-                    'modified_at' => Carbon::createFromTimestamp(filemtime($path)),
+                    'modified_at' => Carbon::createFromTimestamp(filemtime($path), config('app.timezone')),
                 ];
             }
 
